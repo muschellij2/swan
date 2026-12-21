@@ -4,7 +4,9 @@
 # swan
 
 <!-- badges: start -->
-
+[![R-CMD-check](https://github.com/muschellij2/swan/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/muschellij2/swan/actions/workflows/R-CMD-check.yaml)
+[![python-integration](https://github.com/muschellij2/swan/actions/workflows/python-integration.yaml/badge.svg)](https://github.com/muschellij2/swan/actions/workflows/python-integration.yaml)
+[![Codecov test coverage](https://codecov.io/gh/muschellij2/swan/graph/badge.svg)](https://app.codecov.io/gh/muschellij2/swan)
 <!-- badges: end -->
 
 The goal of `swan` is to estimate Sleep-wear, Wake-wear, and Non-wear
