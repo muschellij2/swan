@@ -22,12 +22,15 @@ swan_version()
 
 have_swan()
 
-swan_check()
+swan_check(minimum_version = "2.0.0")
 }
 \arguments{
 \item{envname}{conda environment name for the modules to be installed}
 
-\item{...}{additional arguments to pass to \code{\link[reticulate:conda-tools]{reticulate::conda_create()}}}
+\item{...}{additional arguments to pass to \code{\link[reticulate:conda_create]{reticulate::conda_create()}}}
+
+\item{minimum_version}{minimum version of the \code{SWaN_accel} Python
+module to accept.  2.0.0 is the first release with the second-pass fixes.}
 }
 \value{
 Nothing, called for side effects

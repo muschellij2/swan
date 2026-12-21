@@ -4,18 +4,45 @@
 \alias{sw_first_pass}
 \title{Run SWaN First Pass Prediction of Non-wear}
 \usage{
-sw_first_pass(df, sample_rate)
+sw_first_pass(
+  df,
+  sample_rate = NULL,
+  units = c("auto", "g", "m/s2"),
+  resample = TRUE,
+  verbose = TRUE
+)
 }
 \arguments{
-\item{df}{A \code{data.frame} with \code{X/Y/Z} and a time in
-\code{HEADER_TIMESTAMP}/\code{HEADER_TIME_STAMP}.}
+\item{df}{A \code{data.frame} with \code{X}/\code{Y}/\code{Z} and a time in
+\code{time}/\code{HEADER_TIMESTAMP}/\code{HEADER_TIME_STAMP}.}
 
-\item{sample_rate}{the sampling rate of the data}
+\item{sample_rate}{The sampling rate of \code{df}, in Hz.  If \code{NULL}, it is
+estimated from the timestamps with \code{\link[actibase:get_sample_rate]{actibase::get_sample_rate()}}.}
+
+\item{units}{One of \code{"auto"} (detect from the median signal vector
+magnitude), \code{"g"} or \code{"m/s2"}.  \code{SWaN}'s model expects gravity; see
+\code{\link[=sw_check_units]{sw_check_units()}}.}
+
+\item{resample}{Resample to 80 Hz when \code{sample_rate} differs.  The model and
+scaler were fit at 80 Hz and the spectral features are not scale-free in the
+sampling rate, so this defaults to \code{TRUE}.  It is a no-op at 80 Hz.}
+
+\item{verbose}{Print progress and the detected units.}
 }
 \value{
-A \code{data.frame} of predictions, without names changed
-from the Python output
+A \code{data.frame} of window-level predictions, without names changed
+from the Python output, or \code{NULL} if no complete window could be scored.
 }
 \description{
 Run SWaN First Pass Prediction of Non-wear
+}
+\examples{
+if (swan_check()) {
+  file = system.file("extdata", "73557_subset.csv.gz", package = "swan")
+  df = read.csv(file)
+  df$HEADER_TIMESTAMP = as.POSIXct(sub("Z$", "", df$HEADER_TIMESTAMP),
+                                   format = "\%Y-\%m-\%dT\%H:\%M:\%OS", tz = "UTC")
+  first = sw_first_pass(df, sample_rate = 80L)
+  table(first$PREDICTED)
+}
 }

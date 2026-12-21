@@ -4,34 +4,64 @@
 \alias{swan}
 \title{Run SWaN}
 \usage{
-swan(df, sample_rate)
+swan(
+  df,
+  sample_rate = NULL,
+  units = c("auto", "g", "m/s2"),
+  resample = TRUE,
+  last_bout_nonwear = TRUE,
+  verbose = TRUE
+)
 }
 \arguments{
-\item{df}{A \code{data.frame} with \code{X/Y/Z} and a time in
-\code{HEADER_TIMESTAMP}/\code{HEADER_TIME_STAMP}.}
+\item{df}{A \code{data.frame} with \code{X}/\code{Y}/\code{Z} and a time in
+\code{time}/\code{HEADER_TIMESTAMP}/\code{HEADER_TIME_STAMP}.}
 
-\item{sample_rate}{the sampling rate of the data}
+\item{sample_rate}{The sampling rate of \code{df}, in Hz.  If \code{NULL}, it is
+estimated from the timestamps with \code{\link[actibase:get_sample_rate]{actibase::get_sample_rate()}}.}
+
+\item{units}{One of \code{"auto"} (detect from the median signal vector
+magnitude), \code{"g"} or \code{"m/s2"}.  \code{SWaN}'s model expects gravity; see
+\code{\link[=sw_check_units]{sw_check_units()}}.}
+
+\item{resample}{Resample to 80 Hz when \code{sample_rate} differs.  The model and
+scaler were fit at 80 Hz and the spectral features are not scale-free in the
+sampling rate, so this defaults to \code{TRUE}.  It is a no-op at 80 Hz.}
+
+\item{last_bout_nonwear}{Force the final bout to non-wear, which is what the
+Python module's day-wise pipeline does because that bout comes from the next
+day's context and is trimmed off.  See Details.}
+
+\item{verbose}{Print progress and the detected units.}
 }
 \value{
-A \code{data.frame} of predictions.
+A list with \code{first_pass} and \code{second_pass} \code{tibble}s.
 }
 \description{
-Run SWaN
+Estimates sleep-wear, wake-wear and non-wear in 30-second windows of
+wrist-worn accelerometry.
+}
+\details{
+\code{last_bout_nonwear} is kept \code{TRUE} by default so results match the upstream
+module, but it is worth understanding.  When a whole recording is scored in
+one call there is no trailing context, so the final bout is real data and
+forcing it to non-wear can be wrong.  On the example shipped with this
+package it moves 121 of 600 windows between sleep and non-wear.
+
+The second pass is a whole-recording smoother: its rules measure distance to
+the nearest long sleep and non-wear bouts, so scoring a recording in pieces
+does not give the same answer as scoring it whole.  Score whole recordings.
 }
 \examples{
 if (swan_check()) {
   file = system.file("extdata", "73557_subset.csv.gz", package = "swan")
   if (requireNamespace("readr", quietly = TRUE)) {
-    df = readr::read_csv(file)
+    df = readr::read_csv(file, show_col_types = FALSE)
     readr::stop_for_problems(df)
   } else {
     df = read.csv(file)
-    df = df \%>\%
-      dplyr::mutate(
-        HEADER_TIMESTAMP = sub("Z$", "", HEADER_TIMESTAMP),
-        HEADER_TIMESTAMP = strptime(HEADER_TIMESTAMP,
-                                    "\%Y-\%m-\%dT\%H:\%M:\%OS")) \%>\%
-      dplyr::as_tibble()
+    df$HEADER_TIMESTAMP = as.POSIXct(sub("Z$", "", df$HEADER_TIMESTAMP),
+                                     format = "\%Y-\%m-\%dT\%H:\%M:\%OS", tz = "UTC")
   }
   out = swan(df, sample_rate = 80L)
   out$second_pass \%>\% dplyr::count(prediction)

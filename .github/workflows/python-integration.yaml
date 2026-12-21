@@ -1,0 +1,79 @@
+# Exercises the paths R-CMD-check.yaml cannot: everything that actually calls
+# into the SWaN_accel Python module.  Those tests and examples are guarded by
+# swan_check(), which returns FALSE when Python is unavailable, so without
+# this job they would skip silently and the matrix would still be green.
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Weekly, to catch drift in the pinned Python stack or in the upstream
+    # SWaN_accel repository, which is installed straight from a git URL.
+    - cron: '0 6 * * 1'
+
+name: python-integration.yaml
+
+permissions: read-all
+
+jobs:
+  python-integration:
+    runs-on: ubuntu-latest
+
+    name: python integration (ubuntu-latest, release)
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      R_KEEP_PKG_SOURCE: yes
+      # Force reticulate down the uv-managed ephemeral-environment path that
+      # py_require_swan() declares, rather than any Python on the runner.
+      RETICULATE_PYTHON: managed
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::testthat, any::devtools
+          needs: check
+
+      - name: Install the package
+        run: R CMD INSTALL --no-multiarch --with-keep.source .
+        shell: bash
+
+      - name: Resolve the Python stack and assert it is usable
+        run: |
+          Rscript -e '
+            library(swan)
+            version <- try(swan_version(), silent = TRUE)
+            cat("SWaN_accel version: ", format(version), "\n", sep = "")
+            if (!swan_check()) {
+              stop("swan_check() returned FALSE: the pinned Python stack did ",
+                   "not resolve, so every Python test would have skipped.")
+            }
+            cat("python config:\n")
+            print(reticulate::py_config())
+          '
+        shell: bash
+
+      - name: Run the test suite
+        run: |
+          Rscript -e '
+            results <- testthat::test_local(reporter = "progress",
+                                            stop_on_failure = TRUE)
+            df <- as.data.frame(results)
+            skipped <- sum(df$skipped)
+            cat("\nskipped tests: ", skipped, "\n", sep = "")
+            if (skipped > 0) {
+              stop("Tests skipped in the integration job (", skipped, "). ",
+                   "The Python stack resolved, so these should have run.")
+            }
+          '
+        shell: bash

@@ -16,10 +16,22 @@ knitr::opts_chunk$set(
 # swan
 
 <!-- badges: start -->
+[![R-CMD-check](https://github.com/muschellij2/swan/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/muschellij2/swan/actions/workflows/R-CMD-check.yaml)
+[![python-integration](https://github.com/muschellij2/swan/actions/workflows/python-integration.yaml/badge.svg)](https://github.com/muschellij2/swan/actions/workflows/python-integration.yaml)
+[![Codecov test coverage](https://codecov.io/gh/muschellij2/swan/graph/badge.svg)](https://app.codecov.io/gh/muschellij2/swan)
 <!-- badges: end -->
 
-The goal of swan is to estimate Sleep-wear, Wake-wear, and Non-wear ('SWaN') in wrist-worn accelerometry.  The `swan` packagge creates a specific 'conda' environment 
-and wrappers apply this to rawdata (sub-second) to get an estimate of non-wear in 30 second blocks. It wraps the Python implementation <https://github.com/binodthapachhetry/SWaN> published in 'Detecting Sleep and Nonwear in 24-h Wrist Accelerometer Data from the National Health and Nutrition Examination Survey' <https://doi.org/10.1249%2FMSS.0000000000002973>.
+The goal of `swan` is to estimate Sleep-wear, Wake-wear, and Non-wear ('SWaN')
+in wrist-worn accelerometry.  It wraps the Python implementation
+<https://github.com/binodthapachhetry/SWaN> published in 'Detecting Sleep and
+Nonwear in 24-h Wrist Accelerometer Data from the National Health and Nutrition
+Examination Survey' <https://doi.org/10.1249%2FMSS.0000000000002973>, and
+applies it to raw data (sub-second) to get an estimate of non-wear in 30 second
+blocks.
+
+The Python requirements are declared with `reticulate::py_require()` when the
+package loads, so the module and its pinned `scikit-learn` 0.23.2 stack are
+installed on first use.  Nothing needs to be set up by hand.
 
 ## Installation
 
@@ -31,16 +43,57 @@ remotes::install_github("jhuwit/swan")
 
 ## Example
 
-```{r example}
+```{r example, eval = swan::swan_check()}
 library(swan)
-unset_reticulate_python()
-use_swan_condaenv()
 file = system.file("extdata", "73557_subset.csv.gz", package = "swan")
-df = readr::read_csv(file)
-readr::stop_for_problems(df)
-out = swan(df, sampling_rate = 80L)
-head(out$first_pass)
+df = readr::read_csv(file, show_col_types = FALSE)
+out = swan(df, sample_rate = 80L)
 head(out$second_pass)
 out$second_pass %>% dplyr::count(prediction)
-## basic example code
 ```
+
+`sample_rate` can be left out, in which case it is estimated from the
+timestamps.  Input in m/s^2 is detected and converted to gravity, and input at
+a rate other than 80 Hz is resampled, because the model and scaler were fit on
+80 Hz data in g.
+
+## How this differs from the NHANES release
+
+`PAXPREDM` in the NHANES 2011--2014 minute files was produced by a version of
+SWaN that is **not** the code published on GitHub, so this package will not
+reproduce it.  From the
+[CDC analytic notes](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2013/DataFiles/PAXMIN_H.htm)
+and the paper:
+
+* **Idle sleep mode.** NHANES devices had ISM on, and the published algorithm
+  first replaces each ISM segment with a copy of the 10 seconds before it.
+  There is no ISM handling in the released code.
+* **Window context.** Step 1 of the published algorithm uses 1.5-minute
+  windows, giving prior- and next-minute features.  The released code uses a
+  single 30-second window.
+* **Features.** Table 3 of the paper lists time-domain orientation and energy
+  features and no spectral features.  The released model uses three
+  time-domain features plus nine spectral ones.
+* **Smoothing.** The published step 2 uses minimum durations of 3 minutes
+  (wake) and 10 minutes (sleep, non-wear) with a summed-confidence rule.  The
+  released second pass uses different thresholds and compares bout lengths.
+* **Classes.** NHANES reports a fourth category, `unknown` (about 3.3--3.5% of
+  minutes).  This code cannot produce one.
+* **Hyperparameters.** The pickled estimator is `C=1000.0` with
+  `class_weight={0: 1, 1: 2, 2: 1}`; the paper reports `C=0.001`.
+
+On NHANES participant 73557, this package agrees with `PAXPREDM` on 88.3% of
+minutes, but finds only 355 of the 743 minutes NHANES calls sleep, and
+agreement falls to 55.5% in minutes that are partly in idle sleep mode.
+
+## Scoring whole recordings
+
+The second pass is a whole-recording smoother: its rules measure distance to
+the nearest long sleep and non-wear bouts, so scoring a recording in pieces
+does not give the same answer as scoring it whole.  Score whole recordings.
+
+`swan()` takes `last_bout_nonwear`, which defaults to `TRUE` to match the
+upstream module.  That rule forces the final bout to non-wear regardless of its
+own evidence, which is harmless in the upstream day-wise pipeline because that
+bout comes from the next day's context and is trimmed off, but is a real choice
+when a whole recording is scored in one call.
