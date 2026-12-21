@@ -30,7 +30,5 @@ Imports:
 Suggests: 
     readr,
     testthat (>= 3.0.0)
-Remotes:
-    jhuwit/actibase
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.1
