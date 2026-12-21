@@ -4,16 +4,30 @@
 \alias{sw_second_pass}
 \title{Run SWaN Correction/Smoothing of Predictions}
 \usage{
-sw_second_pass(df)
+sw_second_pass(df, last_bout_nonwear = TRUE)
 }
 \arguments{
-\item{df}{A \code{data.frame} with \code{X/Y/Z} and a time in
-\code{HEADER_TIMESTAMP}/\code{HEADER_TIME_STAMP}.}
+\item{df}{A \code{data.frame} with \code{X}/\code{Y}/\code{Z} and a time in
+\code{time}/\code{HEADER_TIMESTAMP}/\code{HEADER_TIME_STAMP}.}
+
+\item{last_bout_nonwear}{Force the final bout to non-wear, which is what the
+Python module's day-wise pipeline does because that bout comes from the next
+day's context and is trimmed off.  See Details.}
 }
 \value{
 A \code{data.frame} of corrected predictions, without names changed
-from the Python output
+from the Python output, or \code{NULL} if \code{df} held no usable predictions.
 }
 \description{
 Run SWaN Correction/Smoothing of Predictions
+}
+\examples{
+if (swan_check()) {
+  file = system.file("extdata", "73557_subset.csv.gz", package = "swan")
+  df = read.csv(file)
+  df$HEADER_TIMESTAMP = as.POSIXct(sub("Z$", "", df$HEADER_TIMESTAMP),
+                                   format = "\%Y-\%m-\%dT\%H:\%M:\%OS", tz = "UTC")
+  second = sw_second_pass(sw_first_pass(df, sample_rate = 80L))
+  table(second$PREDICTION)
+}
 }
