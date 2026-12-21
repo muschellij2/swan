@@ -84,3 +84,28 @@ test_that("have_swan_condaenv() answers for an environment that cannot exist", {
   skip_if(inherits(exists, "try-error"), "conda is not available")
   expect_false(exists)
 })
+
+test_that("swan_base() gives an actionable error when the import fails", {
+  # The success path is covered by every other Python test; this is the
+  # branch a user without the module actually hits, so the message needs to
+  # point at py_require_swan() rather than surfacing a raw reticulate error.
+  local_mocked_bindings(
+    import = function(...) stop("No module named 'SWaN_accel'"),
+    .package = "reticulate"
+  )
+  expect_error(swan:::swan_base(), "could not be imported")
+  expect_error(swan:::swan_base(), "py_require_swan")
+  expect_error(swan:::swan_base(), "No module named")
+})
+
+test_that("unset_reticulate_python() clears the override", {
+  old = Sys.getenv("RETICULATE_PYTHON", unset = NA)
+  on.exit({
+    if (!is.na(old)) Sys.setenv(RETICULATE_PYTHON = old)
+  }, add = TRUE)
+
+  Sys.setenv(RETICULATE_PYTHON = "/not/a/real/python")
+  expect_equal(Sys.getenv("RETICULATE_PYTHON"), "/not/a/real/python")
+  unset_reticulate_python()
+  expect_equal(Sys.getenv("RETICULATE_PYTHON", unset = ""), "")
+})
