@@ -1,0 +1,136 @@
+---
+title: "Getting started with swan"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting started with swan}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+library(swan)
+```
+
+`swan` wraps the `SWaN_accel` Python module, which labels 30-second windows of
+raw wrist-worn accelerometry as sleep-wear, wake-wear or non-wear.
+
+Before using it for anything other than non-wear detection, please read
+`vignette("nhanes", package = "swan")`: this implementation is **not** the
+algorithm that produced the NHANES `PAXPREDM` variable, and the differences
+are not small.
+
+## Setting up Python
+
+You should not have to do anything. `swan` declares its Python requirements
+with `reticulate::py_require()` when the package loads, and `reticulate`
+resolves them the first time you touch Python:
+
+```{r}
+swan_python_requirements()
+```
+
+The first call that reaches Python will download an interpreter and these
+wheels, which takes a minute or two. After that it is cached. You can check
+where you stand with:
+
+```{r, eval = FALSE}
+have_swan()    # is the module importable?
+swan_version() # which version is installed?
+swan_check()   # importable *and* at least 2.0.0?
+```
+
+Everything in this package that needs Python is guarded by `swan_check()`, so
+nothing downloads until you ask for a result.
+
+### Those pins are load-bearing
+
+The requirements pin `scikit-learn` to 0.23.2, and with it `pandas`, `scipy`
+and `numpy` to their 2020 releases. This is not conservatism. The model that
+ships with `SWaN_accel` is a pickled `scikit-learn` 0.23.2 estimator and will
+not unpickle under a materially newer `scikit-learn`. The pinned stack has no
+wheels for Python 3.9 or later, which is why Python 3.8 is requested.
+
+`SWaN_accel` itself is pinned to an exact commit rather than to a branch, so
+your results cannot change without your package version changing.
+
+### Using your own interpreter
+
+If you would rather manage the environment yourself, point
+`RETICULATE_PYTHON` at your interpreter **before** loading `swan` and install
+`swan_python_requirements()` into it. `swan` detects that you have made a
+choice and defers to it: it will not request a Python version, and it will not
+try to build an environment of its own.
+
+```{r, eval = FALSE}
+Sys.setenv(RETICULATE_PYTHON = "/path/to/your/python")
+library(swan)
+```
+
+To hand environment selection back to `reticulate`, use
+`unset_reticulate_python()` and restart R.
+
+## Running it
+
+The package ships five hours of raw 80 Hz data from one NHANES participant:
+
+```{r}
+df = swan_example_data()
+str(df)
+```
+
+`swan()` runs both passes and returns both:
+
+```{r, eval = FALSE}
+out = swan(df, sample_rate = 80L)
+dplyr::count(out$second_pass, prediction)
+```
+
+```
+#> # A tibble: 3 x 2
+#>   prediction     n
+#>   <chr>      <int>
+#> 1 Nonwear      121
+#> 2 Sleep        126
+#> 3 Wear         353
+```
+
+`first_pass` holds the window-level model output, including the class
+probabilities; `second_pass` holds the smoothed labels. Both are tibbles with
+cleaned column names.
+
+## Units matter, and nothing will tell you otherwise
+
+The model and scaler were fit on data in units of **gravity (g)**. The column
+names the Python module uses say `METERS_PER_SECOND_SQUARED`, and they are
+wrong: the scaler's training mean for `SMV_ENERGY_SUM` is 30.17, which is
+30 one-second sub-windows times (1 g)². Passing m/s² scales every energy
+feature by 9.80665² ≈ 96 and every spectral power feature by 9.80665. The
+predictions change, and nothing raises an error.
+
+`swan()` therefore checks the units for you. By default it infers them from
+the median signal vector magnitude and converts to g:
+
+```{r}
+g = sw_standardize_data(df)
+sw_median_svm(g)
+```
+
+If you know what you have, say so with `units = "g"` or `units = "m/s2"`; you
+will get a warning if the data do not look like what you claimed.
+
+## Score whole recordings, not pieces
+
+The second pass is a whole-recording smoother. Its rules measure distance to
+the nearest long sleep and non-wear bouts, so scoring a recording in chunks
+does not give the same answer as scoring it whole.
+
+Relatedly, `last_bout_nonwear` defaults to `TRUE` because that is what the
+upstream day-wise pipeline does: there, the final bout comes from the next
+day's context and is trimmed off. When you score a whole recording in one
+call there is no trailing context, the final bout is real data, and forcing it
+to non-wear can be wrong. On the shipped example it moves 121 of 600 windows
+between sleep and non-wear — which is to say, it is not a detail.

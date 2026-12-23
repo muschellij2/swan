@@ -78,11 +78,70 @@ test_that("swan_base() returns the Python module", {
   expect_true(!is.null(sw$swan_second_pass))
 })
 
-test_that("have_swan_condaenv() answers for an environment that cannot exist", {
-  exists = try(have_swan_condaenv("swan_env_that_does_not_exist_zzz"),
-               silent = TRUE)
-  skip_if(inherits(exists, "try-error"), "conda is not available")
-  expect_false(exists)
+test_that("swan_python_requirements() is the declared pip requirement set", {
+  reqs = swan_python_requirements()
+  expect_identical(reqs, swan:::swan_python_packages())
+  # the SWaN_accel requirement is pinned to an exact commit, so a user's
+  # results cannot change when the upstream default branch moves
+  expect_match(reqs[[1]], "@[0-9a-f]{40}$")
+  expect_match(reqs[[1]], "^SWaN_accel @ git\\+https://")
+})
+
+test_that("swan_python_configured() sees RETICULATE_PYTHON", {
+  conf = swan:::swan_python_configured
+  # an interpreter the user chose, so swan defers to it
+  expect_true(conf(initialized = FALSE, python = "/some/python"))
+  # nothing chosen
+  expect_false(conf(initialized = FALSE, python = ""))
+  # "managed" is reticulate's own keyword, not a user-chosen interpreter
+  expect_false(conf(initialized = FALSE, python = "managed"))
+  expect_false(conf(initialized = FALSE, python = "MANAGED"))
+  # once Python is running, whatever is running is what we use
+  expect_true(conf(initialized = TRUE, python = ""))
+})
+
+test_that("swan_python_configured() reads the live environment by default", {
+  res = swan:::swan_python_configured()
+  expect_type(res, "logical")
+  expect_length(res, 1L)
+  expect_false(is.na(res))
+})
+
+test_that("with_swan_tempdir() redirects TMPDIR and restores it", {
+  old = Sys.getenv("TMPDIR", unset = NA)
+  inside = swan:::with_swan_tempdir(Sys.getenv("TMPDIR"))
+  expect_equal(inside, file.path(tempdir(), "swan-uv"))
+  expect_true(dir.exists(file.path(tempdir(), "swan-uv")))
+  after = Sys.getenv("TMPDIR", unset = NA)
+  expect_equal(after, old)
+})
+
+test_that("with_swan_tempdir() restores TMPDIR even when expr errors", {
+  old = Sys.getenv("TMPDIR", unset = NA)
+  expect_error(swan:::with_swan_tempdir(stop("boom")), "boom")
+  expect_equal(Sys.getenv("TMPDIR", unset = NA), old)
+})
+
+test_that("unset_reticulate_python() returns NULL invisibly", {
+  old = Sys.getenv("RETICULATE_PYTHON", unset = NA)
+  on.exit({
+    if (!is.na(old)) Sys.setenv(RETICULATE_PYTHON = old)
+  }, add = TRUE)
+  expect_null(unset_reticulate_python())
+  expect_invisible(unset_reticulate_python())
+})
+
+test_that("swan_example_data() reads the shipped example", {
+  df = swan_example_data()
+  expect_s3_class(df, "data.frame")
+  expect_named(df, c("HEADER_TIMESTAMP", "X", "Y", "Z"))
+  expect_s3_class(df$HEADER_TIMESTAMP, "POSIXct")
+  expect_equal(attr(df$HEADER_TIMESTAMP, "tzone"), "UTC")
+  # five hours at 80 Hz, 600 complete 30-second windows
+  expect_equal(nrow(df), 1440001L)
+  expect_false(is.unsorted(df$HEADER_TIMESTAMP))
+  # already in g, which is what the model and scaler expect
+  expect_lt(sw_median_svm(sw_standardize_data(df)), 3)
 })
 
 test_that("swan_base() gives an actionable error when the import fails", {

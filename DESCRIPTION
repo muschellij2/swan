@@ -1,22 +1,24 @@
 Package: swan
-Title: Estimate Sleep-wear, Wake-wear, and Non-wear ('SWaN') in Wrist-Worn Accelerometer Data
-Version: 0.5.0
+Title: Estimate Sleep-Wear, Wake-Wear, and Non-Wear ('SWaN') in Wrist-Worn Accelerometer Data
+Version: 0.6.0
 Authors@R: 
     person(given = "John",
            family = "Muschelli",
-           role = c("aut", "cre"),
+           role = c("aut", "cre", "cph"),
            email = "muschellij2@gmail.com",
            comment = c(ORCID = "0000-0001-6469-1750"))
 Description: Wraps the Python implementation 
   <https://github.com/binodthapachhetry/SWaN> mapped out in 'Detecting Sleep 
   and Nonwear in 24-h Wrist Accelerometer Data from the National Health and 
-  Nutrition Examination Survey'
-  <https://doi.org/10.1249%2FMSS.0000000000002973> to estimate
+  Nutrition Examination Survey' <doi:10.1249/MSS.0000000000002973> to estimate
   Sleep-wear, Wake-wear, and Non-wear ('SWaN') in wrist-worn accelerometry.  
   Declares its 'Python' requirements with 'reticulate' and wrappers apply this 
   to raw data (sub-second) to get an estimate of non-wear in 30 second blocks.
 License: GPL (>= 3)
+URL: https://github.com/jhuwit/swan
+BugReports: https://github.com/jhuwit/swan/issues
 Encoding: UTF-8
+Language: en-US
 Roxygen: list(markdown = TRUE)
 Depends: R (>= 4.1.0)
 Imports: 
@@ -28,7 +30,10 @@ Imports:
     reticulate (>= 1.42.0),
     stats
 Suggests: 
-    readr,
+    knitr,
+    rmarkdown,
+    spelling,
     testthat (>= 3.0.0)
+VignetteBuilder: knitr
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.1

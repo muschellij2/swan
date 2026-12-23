@@ -22,12 +22,11 @@ from the Python output, or \code{NULL} if \code{df} held no usable predictions.
 Run SWaN Correction/Smoothing of Predictions
 }
 \examples{
-if (swan_check()) {
-  file = system.file("extdata", "73557_subset.csv.gz", package = "swan")
-  df = read.csv(file)
-  df$HEADER_TIMESTAMP = as.POSIXct(sub("Z$", "", df$HEADER_TIMESTAMP),
-                                   format = "\%Y-\%m-\%dT\%H:\%M:\%OS", tz = "UTC")
-  second = sw_second_pass(sw_first_pass(df, sample_rate = 80L))
-  table(second$PREDICTION)
+\donttest{
+  if (swan_check()) {
+    df = swan_example_data()
+    second = sw_second_pass(sw_first_pass(df, sample_rate = 80L))
+    table(second$PREDICTION)
+  }
 }
 }

@@ -28,10 +28,12 @@ jobs:
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       R_KEEP_PKG_SOURCE: yes
-      # No Python is installed in this job on purpose: every Python-dependent
-      # test and example is guarded by swan_check(), so this matrix checks
-      # that the package builds, checks and degrades gracefully without a
-      # Python stack.  python-integration.yaml covers the Python paths.
+      # uv is not set up in this job, so reticulate resolves the Python stack
+      # itself where it can and swan_check() returns FALSE where it cannot --
+      # which is the mix of outcomes a CRAN check machine produces.  Every
+      # Python-dependent test and example is guarded by swan_check(), so both
+      # outcomes must pass.  python-integration.yaml is where the Python paths
+      # are guaranteed to run.
       _R_CHECK_FORCE_SUGGESTS_: false
 
     steps:

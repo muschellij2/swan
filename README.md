@@ -4,9 +4,11 @@
 # swan
 
 <!-- badges: start -->
-[![R-CMD-check](https://github.com/muschellij2/swan/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/muschellij2/swan/actions/workflows/R-CMD-check.yaml)
-[![python-integration](https://github.com/muschellij2/swan/actions/workflows/python-integration.yaml/badge.svg)](https://github.com/muschellij2/swan/actions/workflows/python-integration.yaml)
-[![Codecov test coverage](https://codecov.io/gh/muschellij2/swan/graph/badge.svg)](https://app.codecov.io/gh/muschellij2/swan)
+
+[![R-CMD-check](https://github.com/jhuwit/swan/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/jhuwit/swan/actions/workflows/R-CMD-check.yaml)
+[![python-integration](https://github.com/jhuwit/swan/actions/workflows/python-integration.yaml/badge.svg)](https://github.com/jhuwit/swan/actions/workflows/python-integration.yaml)
+[![Codecov test
+coverage](https://codecov.io/gh/jhuwit/swan/graph/badge.svg)](https://app.codecov.io/gh/jhuwit/swan)
 <!-- badges: end -->
 
 The goal of `swan` is to estimate Sleep-wear, Wake-wear, and Non-wear
@@ -14,13 +16,18 @@ The goal of `swan` is to estimate Sleep-wear, Wake-wear, and Non-wear
 <https://github.com/binodthapachhetry/SWaN> published in ‘Detecting
 Sleep and Nonwear in 24-h Wrist Accelerometer Data from the National
 Health and Nutrition Examination Survey’
-<https://doi.org/10.1249%2FMSS.0000000000002973>, and applies it to raw
+<https://doi.org/10.1249/MSS.0000000000002973>, and applies it to raw
 data (sub-second) to get an estimate of non-wear in 30 second blocks.
 
 The Python requirements are declared with `reticulate::py_require()`
 when the package loads, so the module and its pinned `scikit-learn`
 0.23.2 stack are installed on first use. Nothing needs to be set up by
-hand.
+hand. If you would rather supply your own interpreter, point
+`RETICULATE_PYTHON` at it before loading `swan` and install
+`swan_python_requirements()` into it; `swan` will defer to it.
+
+See `vignette("swan")` to get started and `vignette("nhanes")` for the
+ways this implementation differs from the NHANES `PAXPREDM` variable.
 
 ## Installation
 
@@ -34,12 +41,11 @@ remotes::install_github("jhuwit/swan")
 
 ``` r
 library(swan)
-file = system.file("extdata", "73557_subset.csv.gz", package = "swan")
-df = readr::read_csv(file, show_col_types = FALSE)
+df = swan_example_data()
 out = swan(df, sample_rate = 80L)
 #> Detected acceleration units: g (median SVM = 1.004)
 #> Computing features...
-#> 15:13:10 Performing window-level classification...
+#> 13:55:31 Performing window-level classification...
 head(out$second_pass)
 #> # A tibble: 6 × 27
 #>   header_time_stamp   prediction predicted x_domfreq y_domfreq z_domfreq

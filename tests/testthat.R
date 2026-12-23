@@ -7,9 +7,6 @@
 # * https://testthat.r-lib.org/articles/special-files.html
 
 library(testthat)
-if (swan::have_swan_condaenv("swan")) {
-  swan::use_swan_condaenv("swan")
-}
 library(swan)
 
 test_check("swan")

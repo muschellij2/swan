@@ -1,0 +1,134 @@
+---
+title: "swan does not reproduce the NHANES PAXPREDM variable"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{swan does not reproduce the NHANES PAXPREDM variable}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+## The short version
+
+`swan` wraps the `SWaN_accel` Python module, which is the released
+implementation of the method described in Thapa-Chhetry et al., *Detecting
+Sleep and Nonwear in 24-h Wrist Accelerometer Data from the National Health
+and Nutrition Examination Survey*
+([doi:10.1249/MSS.0000000000002973](https://doi.org/10.1249/MSS.0000000000002973)).
+
+That paper is the method behind the NHANES `PAXPREDM` wear/sleep variable.
+**The released code is not the algorithm that produced `PAXPREDM`.** It is an
+earlier or otherwise different variant, and running it will not recover the
+published NHANES labels. If you need `PAXPREDM`, use `PAXPREDM`; it ships with
+the NHANES minute-level files.
+
+This is worth stating plainly because the opposite assumption is easy to make
+and expensive to discover.
+
+## How it differs
+
+Comparing the code and its pickled model against the paper and the CDC
+analytic notes for `PAXMIN_H`:
+
+* **No idle-sleep-mode reversal.** NHANES replaces each idle-sleep-mode (ISM)
+  segment with a copy of the preceding 10 seconds before scoring. The code has
+  no ISM handling at all. This is the single largest source of disagreement.
+* **A different window.** Step 1 uses a single 30-second window, not the
+  1.5-minute context the paper describes, so there are no prior-minute or
+  next-minute features.
+* **A different feature set.** The code uses 3 time-domain and 9 spectral
+  features (`*_DOMFREQ`, `*_DOMFREQ_POWER`, `*_TOTPOW`). The paper's Table 3
+  lists no spectral features.
+* **Different smoothing thresholds.** The paper gives minimum durations of
+  3 / 10 / 10 minutes with a summed-confidence rule. The code uses window
+  counts of 480 / 60 / 30 / 20 and compares bout lengths.
+* **No `unknown` class.** `PAXPREDM` has one, covering 3.3–3.5% of minutes.
+  `SWaN_accel` returns only `Wear`, `Sleep` and `Nonwear`.
+* **A different estimator.** The shipped model is a
+  `CalibratedClassifierCV(cv = 10, sigmoid)` wrapping a
+  `LogisticRegression(C = 1000.0, class_weight = {0: 1, 1: 2, 2: 1})`. The
+  paper reports `C = 0.001` and never mentions class weighting.
+
+## What that costs, measured
+
+On NHANES participant 73557 — the five hours shipped with this package come
+from the same recording — comparing `SWaN_accel` output against the published
+NHANES minutes:
+
+| | agreement |
+|---|---|
+| All minutes | 88.3% |
+| Minutes with no idle sleep mode | ~88–90% |
+| Minutes partly in idle sleep mode (`PAXAISMM` 2401–3600) | **55.5%** |
+
+Sleep is where it hurts most: of 743 minutes NHANES scored as sleep-wear, this
+implementation found 355.
+
+Non-wear detection, which is what most users actually want, holds up
+considerably better than sleep.
+
+Reproducing `PAXPREDM` would require retraining, not patching.
+
+## Reading `PAXPREDM` correctly
+
+If you are comparing against NHANES yourself, two things will bite you.
+
+**The code values.** Per the CDC codebook, which is authoritative:
+
+| Value | Meaning |
+|---|---|
+| 1 | Wake wear |
+| 2 | Sleep wear |
+| 3 | Non wear |
+| 4 | Unknown |
+
+The `data_README.md` bundled in the PhysioNet
+`minute-level-step-count-nhanes` download contradicts itself: its overview
+says `3 = unknown wear, 4 = nonwear` while its key says `3 = Non wear,
+4 = unknown`. The key is right. The proportions settle it on their own —
+non-wear is about four times as common as unknown (13.8% versus 3.4% across
+2,266,221 minutes).
+
+**Transition minutes.** `PAXTRANM = 1` marks a minute whose two 30-second
+windows disagreed. Exclude those before comparing against a 30-second
+algorithm, or you will be scoring it against a coin flip.
+
+## Three things in the model that look like bugs
+
+These are real defects in the feature code, and they must not be fixed. The
+shipped `StandardScalar_all_data.sav` and
+`LogisticRegression_all_data_F1score_0.70.sav` were fit on the values these
+produce; correcting them invalidates the model. They are recorded here so that
+nobody re-derives them and assumes the package is miscomputing.
+
+1. **The z-axis orientation angle.** `orientation.py` computes
+   `atan(norm(x, y) / z)`, which is the inverse of the ratio used for the x
+   and y formulas. It is not the angle between +z and gravity, and it jumps
+   from +90° to −90° as the z component of gravity crosses zero — on the
+   bundled example, in 22 of 599 consecutive windows. It feeds `ORI_VAR_SUM`,
+   a model input, and `ORI_Z_MEDIAN`, which drives second-pass bout splitting
+   at a 1-degree threshold. Note that PyPI `SWaN-accel` 1.18 uses a different
+   formula (`acos` of the normalized median, 0–180°, symmetric across axes)
+   while shipping byte-identical model files, so which convention the model
+   was fit with is genuinely unknown.
+2. **Sub-window count confused with duration.** `feature_set.py` passes
+   `subwins = config.winSize` — 30, a duration in seconds — as a sub-window
+   *count*, giving 30 one-second sub-windows where the paper specifies
+   two-second ones.
+3. **Median instead of mean for gravity.** `orientation_xyz` uses
+   `np.median(X, axis = 0)`; the paper specifies the mean.
+
+## So what is this package good for?
+
+Estimating non-wear, and to a lesser degree sleep, in raw sub-second wrist
+accelerometry, using a published and reasonably well-validated method, from R
+and without hand-managing a 2020-vintage Python stack.
+
+It is not a way to regenerate NHANES variables, and it should not be cited as
+one.

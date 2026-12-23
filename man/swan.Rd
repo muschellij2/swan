@@ -53,17 +53,11 @@ the nearest long sleep and non-wear bouts, so scoring a recording in pieces
 does not give the same answer as scoring it whole.  Score whole recordings.
 }
 \examples{
-if (swan_check()) {
-  file = system.file("extdata", "73557_subset.csv.gz", package = "swan")
-  if (requireNamespace("readr", quietly = TRUE)) {
-    df = readr::read_csv(file, show_col_types = FALSE)
-    readr::stop_for_problems(df)
-  } else {
-    df = read.csv(file)
-    df$HEADER_TIMESTAMP = as.POSIXct(sub("Z$", "", df$HEADER_TIMESTAMP),
-                                     format = "\%Y-\%m-\%dT\%H:\%M:\%OS", tz = "UTC")
+\donttest{
+  if (swan_check()) {
+    df = swan_example_data()
+    out = swan(df, sample_rate = 80L)
+    out$second_pass \%>\% dplyr::count(prediction)
   }
-  out = swan(df, sample_rate = 80L)
-  out$second_pass \%>\% dplyr::count(prediction)
 }
 }

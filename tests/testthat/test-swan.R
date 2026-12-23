@@ -43,12 +43,8 @@ testthat::test_that("units are detected and converted to g", {
 })
 
 testthat::test_that("swan gives 3 classes", {
-  testthat::skip_if_not_installed("readr")
   testthat::skip_if_not(swan_check(), "SWaN_accel is not available")
-  file = system.file("extdata", "73557_subset.csv.gz", package = "swan")
-
-  df = readr::read_csv(file, show_col_types = FALSE)
-  readr::stop_for_problems(df)
+  df = swan_example_data()
   out = swan(df, sample_rate = 80L)
   testthat::expect_named(out, c("first_pass", "second_pass"))
   testthat::expect_true(
@@ -78,24 +74,20 @@ testthat::test_that("swan gives 3 classes", {
 })
 
 testthat::test_that("sample_rate is estimated when not supplied", {
-  testthat::skip_if_not_installed("readr")
   testthat::skip_if_not(swan_check(), "SWaN_accel is not available")
-  file = system.file("extdata", "73557_subset.csv.gz", package = "swan")
-  df = readr::read_csv(file, show_col_types = FALSE)
-  guessed = swan(df)
+  df = swan_example_data()
+  guessed = suppressWarnings(swan(df))
   given = swan(df, sample_rate = 80L)
   testthat::expect_equal(guessed$second_pass$prediction,
                          given$second_pass$prediction)
 })
 
 testthat::test_that("m/s^2 input gives the same answer as g input", {
-  testthat::skip_if_not_installed("readr")
   testthat::skip_if_not(swan_check(), "SWaN_accel is not available")
-  file = system.file("extdata", "73557_subset.csv.gz", package = "swan")
-  df = readr::read_csv(file, show_col_types = FALSE)
+  df = swan_example_data()
   ms2 = df
   ms2[, c("X", "Y", "Z")] = ms2[, c("X", "Y", "Z")] * 9.80665
   testthat::expect_equal(
-    swan(ms2)$second_pass$prediction,
-    swan(df)$second_pass$prediction)
+    suppressWarnings(swan(ms2))$second_pass$prediction,
+    suppressWarnings(swan(df))$second_pass$prediction)
 })

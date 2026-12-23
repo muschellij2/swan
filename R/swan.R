@@ -5,13 +5,12 @@
 #' @return A `data.frame` of window-level predictions, without names changed
 #' from the Python output, or `NULL` if no complete window could be scored.
 #' @examples
-#' if (swan_check()) {
-#'   file = system.file("extdata", "73557_subset.csv.gz", package = "swan")
-#'   df = read.csv(file)
-#'   df$HEADER_TIMESTAMP = as.POSIXct(sub("Z$", "", df$HEADER_TIMESTAMP),
-#'                                    format = "%Y-%m-%dT%H:%M:%OS", tz = "UTC")
-#'   first = sw_first_pass(df, sample_rate = 80L)
-#'   table(first$PREDICTED)
+#' \donttest{
+#'   if (swan_check()) {
+#'     df = swan_example_data()
+#'     first = sw_first_pass(df, sample_rate = 80L)
+#'     table(first$PREDICTED)
+#'   }
 #' }
 sw_first_pass = function(df, sample_rate = NULL, units = c("auto", "g", "m/s2"),
                          resample = TRUE, verbose = TRUE) {
@@ -48,13 +47,12 @@ sw_first_pass = function(df, sample_rate = NULL, units = c("auto", "g", "m/s2"),
 #' @return A `data.frame` of corrected predictions, without names changed
 #' from the Python output, or `NULL` if `df` held no usable predictions.
 #' @examples
-#' if (swan_check()) {
-#'   file = system.file("extdata", "73557_subset.csv.gz", package = "swan")
-#'   df = read.csv(file)
-#'   df$HEADER_TIMESTAMP = as.POSIXct(sub("Z$", "", df$HEADER_TIMESTAMP),
-#'                                    format = "%Y-%m-%dT%H:%M:%OS", tz = "UTC")
-#'   second = sw_second_pass(sw_first_pass(df, sample_rate = 80L))
-#'   table(second$PREDICTION)
+#' \donttest{
+#'   if (swan_check()) {
+#'     df = swan_example_data()
+#'     second = sw_second_pass(sw_first_pass(df, sample_rate = 80L))
+#'     table(second$PREDICTION)
+#'   }
 #' }
 sw_second_pass = function(df, last_bout_nonwear = TRUE) {
   assertthat::assert_that(
@@ -118,18 +116,12 @@ sw_set_tz = function(out, tzone) {
 #' @return A list with `first_pass` and `second_pass` `tibble`s.
 #' @export
 #' @examples
-#' if (swan_check()) {
-#'   file = system.file("extdata", "73557_subset.csv.gz", package = "swan")
-#'   if (requireNamespace("readr", quietly = TRUE)) {
-#'     df = readr::read_csv(file, show_col_types = FALSE)
-#'     readr::stop_for_problems(df)
-#'   } else {
-#'     df = read.csv(file)
-#'     df$HEADER_TIMESTAMP = as.POSIXct(sub("Z$", "", df$HEADER_TIMESTAMP),
-#'                                      format = "%Y-%m-%dT%H:%M:%OS", tz = "UTC")
+#' \donttest{
+#'   if (swan_check()) {
+#'     df = swan_example_data()
+#'     out = swan(df, sample_rate = 80L)
+#'     out$second_pass %>% dplyr::count(prediction)
 #'   }
-#'   out = swan(df, sample_rate = 80L)
-#'   out$second_pass %>% dplyr::count(prediction)
 #' }
 swan = function(df, sample_rate = NULL, units = c("auto", "g", "m/s2"),
                 resample = TRUE, last_bout_nonwear = TRUE, verbose = TRUE) {
