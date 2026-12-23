@@ -21,10 +21,11 @@ jobs:
         config:
           - {os: macos-latest,   r: 'release'}
           # macos-latest is Apple Silicon, and the pinned 2020 Python stack
-          # has no arm64 wheels, so swan_check() is FALSE there and every
-          # Python test skips.  macos-13 is the last Intel runner, where the
-          # x86_64 wheels exist and the Python paths actually run.
-          - {os: macos-13,       r: 'release'}
+          # has no arm64 wheels, so that job takes the modern stack.
+          # macos-15-intel is x86_64, where the pinned wheels exist and the
+          # pinned path is the one exercised.  (Not macos-13: that image was
+          # retired, and the label simply queues forever.)
+          - {os: macos-15-intel, r: 'release'}
           - {os: windows-latest, r: 'release'}
           - {os: ubuntu-latest,  r: 'devel', http-user-agent: 'release'}
           - {os: ubuntu-latest,  r: 'release'}
