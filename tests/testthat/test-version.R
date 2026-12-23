@@ -80,7 +80,7 @@ test_that("swan_base() returns the Python module", {
 
 test_that("swan_python_requirements() is the declared pip requirement set", {
   reqs = swan_python_requirements()
-  expect_identical(reqs, swan:::swan_python_packages())
+  expect_identical(reqs, swan:::swan_python_packages(swan:::swan_stack()))
   # the SWaN_accel requirement is pinned to an exact commit, so a user's
   # results cannot change when the upstream default branch moves
   expect_match(reqs[[1]], "@[0-9a-f]{40}$")

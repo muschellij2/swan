@@ -1,12 +1,12 @@
 test_that("the Python requirements name the module and the pinned stack", {
-  reqs = swan:::swan_requirement()
+  reqs = swan:::swan_requirement("pinned")
   expect_type(reqs, "character")
   expect_length(reqs, 1L)
   expect_match(reqs, "^SWaN_accel @ git\\+https://")
   # pinned to an exact commit rather than a moving default branch
   expect_match(reqs, "@[0-9a-f]{40}$")
 
-  pkgs = swan:::swan_python_packages()
+  pkgs = swan:::swan_python_packages("pinned")
   expect_type(pkgs, "character")
   expect_true(reqs %in% pkgs)
   # the pickled model and scaler will not load under a materially newer
@@ -35,8 +35,10 @@ test_that("py_require_swan() honours SWAN_PYTHON_VERSION", {
     }
   }, add = TRUE)
 
+  # unset now means "let the stack decide": 3.8 for the pinned stack, which
+  # has no wheels past 3.8, and 3.12 for the modern one
   Sys.unsetenv("SWAN_PYTHON_VERSION")
-  expect_equal(formals(py_require_swan)$python_version |> eval(), "3.8")
+  expect_equal(formals(py_require_swan)$python_version |> eval(), "")
 
   Sys.setenv(SWAN_PYTHON_VERSION = "3.9")
   expect_equal(formals(py_require_swan)$python_version |> eval(), "3.9")

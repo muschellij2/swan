@@ -1,6 +1,6 @@
 Package: swan
 Title: Estimate Sleep-Wear, Wake-Wear, and Non-Wear ('SWaN') in Wrist-Worn Accelerometer Data
-Version: 0.6.0
+Version: 0.6.1
 Authors@R: 
     person(given = "John",
            family = "Muschelli",

@@ -1,3 +1,26 @@
+# swan 0.6.1
+
+## Apple Silicon
+
+* `swan` now runs on macOS arm64.  The pinned 2020 stack has no arm64 wheels
+  and cannot be built from source there, so on Apple Silicon `py_require_swan()`
+  declares a modern stack instead: a current `numpy`, `scipy` and `pandas`
+  with `scikit-learn >= 1.0, < 1.10`, and a build of `SWaN_accel` that
+  restores the attributes `scikit-learn` renamed on the calibration
+  internals in 1.1 and 1.3.
+* Choose explicitly with the `SWAN_PYTHON_STACK` environment variable
+  (`"pinned"`, `"modern"` or `"auto"`, the default) before loading the
+  package, or with the new `stack` argument to `py_require_swan()` and
+  `swan_python_requirements()`.
+* On 5 h of the shipped example the two stacks give identical labels for all
+  600 windows.  The model itself is bitwise identical: predictions were
+  checked against `scikit-learn` 0.23.2 on 902 feature vectors for releases
+  1.0.2 through 1.9.0.
+* `scikit-learn` 1.10 is excluded, and refused by `SWaN_accel` itself.  From
+  1.10 the calibrators are fed `predict_proba`-derived logits rather than the
+  `decision_function` scores they were fitted on, which changes predictions
+  without raising an error.
+
 # swan 0.6.0
 
 ## Breaking changes

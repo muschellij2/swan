@@ -4,7 +4,16 @@
 \alias{swan_python_requirements}
 \title{\code{Python} Requirements for \code{SWaN_accel}}
 \usage{
-swan_python_requirements()
+swan_python_requirements(stack = Sys.getenv("SWAN_PYTHON_STACK", "auto"))
+}
+\arguments{
+\item{stack}{which \code{Python} stack to declare.  \code{"pinned"} is the 2020
+stack the model was fit with.  \code{"modern"} is a current \code{numpy}, \code{scipy},
+\code{pandas} and \code{scikit-learn} (< 1.10), with a build of \code{SWaN_accel} that
+restores the attributes \code{scikit-learn} renamed; it gives the same labels.
+\code{"auto"}, the default, is \code{"pinned"} everywhere except macOS on Apple
+Silicon, where the pinned stack cannot be installed at all.  Set the
+\code{SWAN_PYTHON_STACK} environment variable to override.}
 }
 \value{
 A character vector of requirement specifiers.
@@ -16,4 +25,5 @@ yourself rather than letting \code{reticulate} do it.
 }
 \examples{
 swan_python_requirements()
+swan_python_requirements(stack = "modern")
 }
