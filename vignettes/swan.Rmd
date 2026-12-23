@@ -57,6 +57,46 @@ wheels for Python 3.9 or later, which is why Python 3.8 is requested.
 `SWaN_accel` itself is pinned to an exact commit rather than to a branch, so
 your results cannot change without your package version changing.
 
+### Apple Silicon
+
+The pinned stack has no wheels for macOS on arm64, and it cannot be built from
+source there either: `pandas` 1.1.3 needs `numpy` 1.17.3 to build, and that
+fails under a current `setuptools`, which has removed the legacy `distutils`
+compiler modules `numpy` 1.17.3 imports. So on Apple Silicon `swan` declares a
+modern stack instead — a current `numpy`, `scipy` and `pandas`, with
+`scikit-learn >= 1.0, < 1.10` and a build of `SWaN_accel` that restores the
+attributes `scikit-learn` renamed on the calibration internals.
+
+You can choose for yourself, before loading the package:
+
+```{r, eval = FALSE}
+Sys.setenv(SWAN_PYTHON_STACK = "modern")  # or "pinned", or "auto" (default)
+library(swan)
+```
+
+Requirements accumulate in `reticulate`, so pick a stack before loading and
+restart R to change it; asking for both in one session requests
+`scikit-learn==0.23.2` and `scikit-learn>=1.0,<1.10` at the same time.
+
+Does it give the same answers? On the five hours shipped with this package,
+yes: the two stacks agree on all 600 windows, and the model is bitwise
+identical — its predictions were checked against `scikit-learn` 0.23.2 on 902
+feature vectors for every release from 1.0.2 to 1.9.0.
+
+Two caveats worth stating. `scikit-learn` 1.10 is excluded on purpose: from
+that release the calibrators receive `predict_proba`-derived logits instead of
+the `decision_function` scores they were fitted on, so the model loads, runs,
+and is wrong. `SWaN_accel` refuses it rather than let that pass silently.
+
+And the `X/Y/Z_DOMFREQ` features are not numerically stable. Multiplying the
+input signal by `1 + 1e-13` — a change they are mathematically invariant to —
+flips them between 0 and 20 Hz in up to 152 of 600 windows, **on the original
+pinned stack**. Peak detection finds nothing on a near-flat spectrum and the
+code falls back to a hard 0. This is not something the upgrade introduced, and
+it does not move labels here, because those three features carry the smallest
+coefficients in the model. It is worth knowing before anyone leans on
+`DOMFREQ`.
+
 ### Using your own interpreter
 
 If you would rather manage the environment yourself, point

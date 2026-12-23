@@ -47,9 +47,19 @@ test_that("swan_version() reports the installed module version", {
   expect_gte(package_version(version), package_version("2.0.0"))
 })
 
-test_that("module_version() reads a version for a pinned dependency", {
+test_that("module_version() reads a version for a declared dependency", {
   skip_if_not(swan_check(), "SWaN_accel is not available")
-  expect_equal(swan:::module_version("numpy"), "1.19.2")
+  version = swan:::module_version("numpy")
+  expect_type(version, "character")
+  expect_length(version, 1L)
+  if (identical(swan:::swan_stack(), "pinned")) {
+    # the pinned stack names an exact numpy
+    expect_equal(version, "1.19.2")
+  } else {
+    # the modern stack leaves numpy free; only require that it is a real
+    # version and newer than the pinned one it replaced
+    expect_gt(package_version(version), package_version("1.19.2"))
+  }
 })
 
 test_that("module_version() returns NA when import and distribution names differ", {
@@ -80,7 +90,7 @@ test_that("swan_base() returns the Python module", {
 
 test_that("swan_python_requirements() is the declared pip requirement set", {
   reqs = swan_python_requirements()
-  expect_identical(reqs, swan:::swan_python_packages())
+  expect_identical(reqs, swan:::swan_python_packages(swan:::swan_stack()))
   # the SWaN_accel requirement is pinned to an exact commit, so a user's
   # results cannot change when the upstream default branch moves
   expect_match(reqs[[1]], "@[0-9a-f]{40}$")

@@ -4,14 +4,26 @@
 \alias{py_require_swan}
 \title{Command for \code{py_require} for \code{SWaN_accel}}
 \usage{
-py_require_swan(python_version = Sys.getenv("SWAN_PYTHON_VERSION", "3.8"), ...)
+py_require_swan(
+  python_version = Sys.getenv("SWAN_PYTHON_VERSION", ""),
+  stack = Sys.getenv("SWAN_PYTHON_STACK", "auto"),
+  ...
+)
 }
 \arguments{
 \item{python_version}{the \code{Python} version to use.  Defaults to the
-\code{SWAN_PYTHON_VERSION} environment variable, or \code{"3.8"} if it is not set.
-The pinned \code{scikit-learn}, \code{pandas}, \code{scipy} and \code{numpy} releases have no
-wheels for \code{Python} 3.9 or later.  Ignored when \code{reticulate} is already
+\code{SWAN_PYTHON_VERSION} environment variable; if that is unset, \code{"3.8"} for
+the pinned stack (its releases have no wheels for \code{Python} 3.9 or later)
+and \code{"3.12"} for the modern one.  Ignored when \code{reticulate} is already
 pointed at an interpreter.}
+
+\item{stack}{which \code{Python} stack to declare.  \code{"pinned"} is the 2020
+stack the model was fit with.  \code{"modern"} is a current \code{numpy}, \code{scipy},
+\code{pandas} and \code{scikit-learn} (< 1.10), with a build of \code{SWaN_accel} that
+restores the attributes \code{scikit-learn} renamed; it gives the same labels.
+\code{"auto"}, the default, is \code{"pinned"} everywhere except macOS on Apple
+Silicon, where the pinned stack cannot be installed at all.  Set the
+\code{SWAN_PYTHON_STACK} environment variable to override.}
 
 \item{...}{further arguments to pass to \code{\link[reticulate:py_require]{reticulate::py_require()}}}
 }
@@ -27,6 +39,12 @@ Called from \code{.onLoad()}, so in most cases you do not need to call it
 yourself.
 }
 \details{
+Choose the stack before the package loads: set \code{SWAN_PYTHON_STACK}, then
+\code{library(swan)}.  \code{reticulate::py_require()} accumulates requirements, so
+calling this function again with the other stack in the same session asks
+for both at once -- \verb{scikit-learn==0.23.2} and \verb{scikit-learn>=1.0,<1.10} --
+which cannot be satisfied.  Restart R to change your mind.
+
 If \code{Python} has already been initialized, or if \code{RETICULATE_PYTHON} points
 at a specific interpreter, \code{swan} uses that interpreter: no version is
 requested, because \code{reticulate} cannot change the \code{Python} version after the
