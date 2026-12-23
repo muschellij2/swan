@@ -4,3 +4,12 @@
 ^LICENSE\.md$
 ^\.github$
 ^codecov\.yml$
+^\.Rhistory$
+^\.DS_Store$
+^.*\.DS_Store$
+^cran-comments\.md$
+^CRAN-SUBMISSION$
+^\.claude$
+^revdep$
+^doc$
+^Meta$

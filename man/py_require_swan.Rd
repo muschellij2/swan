@@ -7,10 +7,11 @@
 py_require_swan(python_version = Sys.getenv("SWAN_PYTHON_VERSION", "3.8"), ...)
 }
 \arguments{
-\item{python_version}{the Python version to use.  Defaults to the
+\item{python_version}{the \code{Python} version to use.  Defaults to the
 \code{SWAN_PYTHON_VERSION} environment variable, or \code{"3.8"} if it is not set.
 The pinned \code{scikit-learn}, \code{pandas}, \code{scipy} and \code{numpy} releases have no
-wheels for Python 3.9 or later.}
+wheels for \code{Python} 3.9 or later.  Ignored when \code{reticulate} is already
+pointed at an interpreter.}
 
 \item{...}{further arguments to pass to \code{\link[reticulate:py_require]{reticulate::py_require()}}}
 }
@@ -19,11 +20,23 @@ wheels for Python 3.9 or later.}
 requirements.
 }
 \description{
-Declares the Python requirements for \code{SWaN_accel}.  The module is installed
-from GitHub, together with the \code{scikit-learn} 0.23.2 stack the shipped
-model and scaler were fit with.  Called from \code{.onLoad()}, so in most cases
-you do not need to call it yourself.
+Declares the \code{Python} requirements for \code{SWaN_accel}.  The module is
+installed from a pinned commit on 'GitHub', together with the
+\code{scikit-learn} 0.23.2 stack the shipped model and scaler were fit with.
+Called from \code{.onLoad()}, so in most cases you do not need to call it
+yourself.
+}
+\details{
+If \code{Python} has already been initialized, or if \code{RETICULATE_PYTHON} points
+at a specific interpreter, \code{swan} uses that interpreter: no version is
+requested, because \code{reticulate} cannot change the \code{Python} version after the
+fact and requesting one would only emit a warning.  Install
+\code{\link[=swan_python_requirements]{swan_python_requirements()}} into that interpreter yourself if you take this
+route.
 }
 \examples{
 py_require_swan()
+}
+\seealso{
+\code{\link[=swan_python_requirements]{swan_python_requirements()}} for the requirements themselves.
 }

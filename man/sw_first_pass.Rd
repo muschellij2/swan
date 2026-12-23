@@ -37,12 +37,11 @@ from the Python output, or \code{NULL} if no complete window could be scored.
 Run SWaN First Pass Prediction of Non-wear
 }
 \examples{
-if (swan_check()) {
-  file = system.file("extdata", "73557_subset.csv.gz", package = "swan")
-  df = read.csv(file)
-  df$HEADER_TIMESTAMP = as.POSIXct(sub("Z$", "", df$HEADER_TIMESTAMP),
-                                   format = "\%Y-\%m-\%dT\%H:\%M:\%OS", tz = "UTC")
-  first = sw_first_pass(df, sample_rate = 80L)
-  table(first$PREDICTED)
+\donttest{
+  if (swan_check()) {
+    df = swan_example_data()
+    first = sw_first_pass(df, sample_rate = 80L)
+    table(first$PREDICTED)
+  }
 }
 }

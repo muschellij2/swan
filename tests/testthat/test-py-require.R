@@ -3,6 +3,8 @@ test_that("the Python requirements name the module and the pinned stack", {
   expect_type(reqs, "character")
   expect_length(reqs, 1L)
   expect_match(reqs, "^SWaN_accel @ git\\+https://")
+  # pinned to an exact commit rather than a moving default branch
+  expect_match(reqs, "@[0-9a-f]{40}$")
 
   pkgs = swan:::swan_python_packages()
   expect_type(pkgs, "character")
