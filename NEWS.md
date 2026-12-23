@@ -1,4 +1,4 @@
-# swan 0.6.1
+# swan 0.7.0
 
 ## Apple Silicon
 
